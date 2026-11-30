@@ -13,13 +13,17 @@ import com.friendlyeshop.payment.client.PaymentProvider;
 import com.friendlyeshop.payment.exception.InvalidPaymentCommandException;
 import com.friendlyeshop.payment.messaging.PaymentEventMetrics;
 import com.friendlyeshop.payment.messaging.kafka.codec.PaymentEventCodec;
+import com.friendlyeshop.payment.messaging.outbox.model.OutboxDelivery;
+import com.friendlyeshop.payment.messaging.outbox.model.OutboxMessage;
+import com.friendlyeshop.payment.messaging.outbox.repository.OutboxDeliveryRepository;
+import com.friendlyeshop.payment.messaging.outbox.repository.OutboxMessageRepository;
 import com.friendlyeshop.payment.messaging.rabbit.model.PaymentCommandMessage;
 import com.friendlyeshop.payment.model.PaymentAttempt;
-import com.friendlyeshop.payment.model.PaymentOutbox;
+import com.friendlyeshop.payment.model.enums.OutboxBroker;
+import com.friendlyeshop.payment.model.enums.OutboxStatus;
 import com.friendlyeshop.payment.model.enums.PaymentOutcome;
 import com.friendlyeshop.payment.model.enums.PaymentStatus;
 import com.friendlyeshop.payment.repository.PaymentAttemptRepository;
-import com.friendlyeshop.payment.repository.PaymentOutboxRepository;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Optional;
@@ -38,7 +42,10 @@ class PaymentProcessingServiceTest {
     private PaymentAttemptRepository attemptRepository;
 
     @Mock
-    private PaymentOutboxRepository outboxRepository;
+    private OutboxMessageRepository outboxMessageRepository;
+
+    @Mock
+    private OutboxDeliveryRepository outboxDeliveryRepository;
 
     @Mock
     private PaymentProvider provider;
@@ -59,7 +66,12 @@ class PaymentProcessingServiceTest {
     @BeforeEach
     void setUp() {
         service = new PaymentProcessingService(
-                attemptRepository, outboxRepository, provider, eventCodec, metrics);
+                attemptRepository,
+                outboxMessageRepository,
+                outboxDeliveryRepository,
+                provider,
+                eventCodec,
+                metrics);
         command = new PaymentCommandMessage(
                 UUID.randomUUID(),
                 "simulated",
@@ -74,18 +86,31 @@ class PaymentProcessingServiceTest {
     }
 
     @Test
-    void approvesPendingAttemptAndQueuesEvent() {
+    void approvesPendingAttemptAndQueuesKafkaDelivery() {
         stubAttempt(true);
         when(provider.authorize(command)).thenReturn(new PaymentDecision(true, "ref", null));
         when(eventCodec.encode(any())).thenReturn("{\"eventType\":\"payment.approved\"}");
 
         service.processCommand(command);
 
-        verify(attempt).approve(org.mockito.ArgumentMatchers.eq("ref"), org.mockito.ArgumentMatchers.any());
+        verify(attempt).approve(
+                org.mockito.ArgumentMatchers.eq("ref"), org.mockito.ArgumentMatchers.any());
         verify(attemptRepository).save(attempt);
-        ArgumentCaptor<PaymentOutbox> captor = ArgumentCaptor.forClass(PaymentOutbox.class);
-        verify(outboxRepository).save(captor.capture());
-        assertThat(captor.getValue().getEventType()).isEqualTo("payment.approved");
+
+        ArgumentCaptor<OutboxMessage> messageCaptor =
+                ArgumentCaptor.forClass(OutboxMessage.class);
+        verify(outboxMessageRepository).saveAndFlush(messageCaptor.capture());
+        assertThat(messageCaptor.getValue().getEventType()).isEqualTo("payment.approved");
+        assertThat(messageCaptor.getValue().getAggregateId()).isEqualTo(command.orderId());
+
+        ArgumentCaptor<OutboxDelivery> deliveryCaptor =
+                ArgumentCaptor.forClass(OutboxDelivery.class);
+        verify(outboxDeliveryRepository).save(deliveryCaptor.capture());
+        OutboxDelivery delivery = deliveryCaptor.getValue();
+        assertThat(delivery.getId().getMessageId())
+                .isEqualTo(messageCaptor.getValue().getMessageId());
+        assertThat(delivery.getId().getBroker()).isEqualTo(OutboxBroker.KAFKA);
+        assertThat(delivery.getStatus()).isEqualTo(OutboxStatus.PENDING);
         verify(metrics).processed();
         verify(metrics).queued();
     }
@@ -98,20 +123,21 @@ class PaymentProcessingServiceTest {
 
         service.processCommand(command);
 
-        verify(attempt).reject(org.mockito.ArgumentMatchers.eq("DECLINED"), org.mockito.ArgumentMatchers.any());
+        verify(attempt).reject(
+                org.mockito.ArgumentMatchers.eq("DECLINED"), org.mockito.ArgumentMatchers.any());
         verify(metrics).processed();
     }
 
     @Test
     void ignoresTerminalAttemptWithoutDuplicatingOutbox() {
         stubAttempt(false);
-        when(attempt.getId()).thenReturn(command.attemptId());
-        when(outboxRepository.existsById(command.attemptId())).thenReturn(true);
+        when(outboxDeliveryRepository.existsById(any())).thenReturn(true);
 
         service.processCommand(command);
 
         verify(attemptRepository, never()).save(any());
-        verify(outboxRepository, never()).save(any());
+        verify(outboxMessageRepository, never()).saveAndFlush(any());
+        verify(outboxDeliveryRepository, never()).save(any());
         verify(metrics).duplicate();
     }
 

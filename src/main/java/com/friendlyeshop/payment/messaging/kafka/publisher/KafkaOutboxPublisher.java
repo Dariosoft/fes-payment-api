@@ -1,6 +1,8 @@
 package com.friendlyeshop.payment.messaging.kafka.publisher;
 
-import java.util.UUID;
+import com.friendlyeshop.payment.messaging.outbox.OutboxPublishOutcome;
+import com.friendlyeshop.payment.messaging.outbox.OutboxPublisher;
+import com.friendlyeshop.payment.messaging.outbox.model.PendingDelivery;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
@@ -9,7 +11,7 @@ import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Component;
 
 @Component
-public class KafkaPaymentEventPublisher {
+public class KafkaOutboxPublisher implements OutboxPublisher {
 
     private final KafkaTemplate<String, String> kafkaTemplate;
 
@@ -17,7 +19,7 @@ public class KafkaPaymentEventPublisher {
 
     private final long sendTimeoutMs;
 
-    public KafkaPaymentEventPublisher(
+    public KafkaOutboxPublisher(
             KafkaTemplate<String, String> kafkaTemplate,
             @Value("${app.payments.kafka-topic:payments.events}") String topic,
             @Value("${app.payments.kafka-send-timeout-ms:5000}") long sendTimeoutMs) {
@@ -26,16 +28,18 @@ public class KafkaPaymentEventPublisher {
         this.sendTimeoutMs = sendTimeoutMs;
     }
 
-    public boolean publish(UUID orderId, String payload) {
+    @Override
+    public OutboxPublishOutcome publish(PendingDelivery delivery) {
         try {
-            kafkaTemplate.send(topic, orderId.toString(), payload)
+            kafkaTemplate
+                    .send(topic, delivery.aggregateId().toString(), delivery.payload())
                     .get(sendTimeoutMs, TimeUnit.MILLISECONDS);
-            return true;
+            return OutboxPublishOutcome.success();
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
-            return false;
+            return OutboxPublishOutcome.failure("interrupted while awaiting Kafka confirmation");
         } catch (ExecutionException | TimeoutException | RuntimeException exception) {
-            return false;
+            return OutboxPublishOutcome.failure("kafka publish failed: " + exception.getMessage());
         }
     }
 }

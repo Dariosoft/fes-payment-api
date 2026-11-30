@@ -10,7 +10,7 @@ sequenceDiagram
   participant R as RabbitMQ payments/payment.process
   participant L as PaymentCommandListener
   participant S as PaymentProcessingService
-  participant DB as payment_attempts + payment_outbox
+  participant DB as payment_attempts + outbox_messages/outbox_deliveries
   participant K as Kafka payments.events
   P->>C: POST /payments/webhooks/{provider}
   C->>W: accept(request)
@@ -22,7 +22,7 @@ sequenceDiagram
   S->>DB: intento terminal + evento atómico
   S-->>L: ok
   L-->>R: ack
-  Note over S,K: PaymentOutboxRelay publica asíncrono
+  Note over S,K: OutboxRelay (KAFKA) publica asíncrono
   S->>K: payment.approved / payment.rejected (key orderId)
 ```
 
@@ -41,17 +41,23 @@ classDiagram
   }
   class SimulatedPaymentProvider
   class PaymentAttemptRepository
-  class PaymentOutboxRepository
-  class PaymentOutboxRelay
-  class KafkaPaymentEventPublisher
+  class OutboxMessageRepository
+  class OutboxDeliveryRepository
+  class OutboxPublisher {
+    <<interface>>
+  }
+  class KafkaOutboxPublisher
+  class OutboxRelay
   PaymentWebhookController --> PaymentWebhookService
   PaymentWebhookService --> PaymentAttemptRepository
   PaymentWebhookService --> PaymentCommandPublisher
   PaymentCommandListener --> PaymentProcessingService
   PaymentProcessingService --> PaymentProvider
   PaymentProcessingService --> PaymentAttemptRepository
-  PaymentProcessingService --> PaymentOutboxRepository
-  PaymentOutboxRelay --> PaymentOutboxRepository
-  PaymentOutboxRelay --> KafkaPaymentEventPublisher
+  PaymentProcessingService --> OutboxMessageRepository
+  PaymentProcessingService --> OutboxDeliveryRepository
+  OutboxRelay --> OutboxDeliveryRepository
+  OutboxRelay --> OutboxPublisher
+  KafkaOutboxPublisher ..|> OutboxPublisher
   SimulatedPaymentProvider ..|> PaymentProvider
 ```

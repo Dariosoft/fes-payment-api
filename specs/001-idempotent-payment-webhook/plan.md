@@ -3,17 +3,18 @@
 ## Enfoque
 Arquitectura Layered bajo `com.friendlyeshop.payment`. Se agregan `spring-kafka` y
 `spring-boot-kafka` (mismo par que order-api). Flyway V2 amplía `payment_attempts` y crea
-`payment_outbox`.
+`outbox_messages` + `outbox_deliveries`.
 
 ## Persistencia (RF-7, RF-8, RF-9, RF-15)
-- `V2__add_payment_outbox.sql`: `payment_attempts` suma `reason`, `updated_at` y un check de estado
-  (`PENDING`, `APPROVED`, `REJECTED`); se crea `payment_outbox` con event_id, order_id, event_type,
-  payload jsonb, status (`PENDING`/`PUBLISHED`), attempts, next_attempt_at, occurred_at/published_at.
+- `V2__add_payment_outbox.sql`: `payment_attempts` suma `tenant_id`, `amount`, `currency`, `reason`,
+  `updated_at` y checks de estado/moneda/monto; se crean `outbox_messages` (mensaje canónico) y
+  `outbox_deliveries` (una entrega `KAFKA` por evento).
 - `model/PaymentAttempt` (id, orderId, tenantId, provider, providerReference, status, idempotencyKey,
   amount, currency, reason, createdAt, updatedAt) y `model/enums/PaymentStatus`.
-- `model/PaymentOutbox` con fábrica `pending(...)`.
-- `repository/PaymentAttemptRepository` (findByIdempotencyKey, findByIdForUpdate) y
-  `repository/PaymentOutboxRepository` (findReadyToPublish, markPublished, recordFailure, count).
+- `messaging/outbox/model/OutboxMessage`, `OutboxDelivery`, `OutboxDeliveryId`, `PendingDelivery` y
+  enums `OutboxBroker`/`OutboxStatus`.
+- `repository/PaymentAttemptRepository` (findByIdempotencyKey, findByIdForUpdate, insertIfAbsent) y
+  `messaging/outbox/repository/OutboxMessageRepository`/`OutboxDeliveryRepository`.
 
 ## Webhook como comando (RF-1–RF-6)
 - `model/dto/PaymentWebhookRequest` con Bean Validation; `model/dto/PaymentWebhookResponse`.
@@ -37,9 +38,10 @@ Arquitectura Layered bajo `com.friendlyeshop.payment`. Se agregan `spring-kafka`
 
 ## Eventos Kafka con outbox (RF-10, RF-11, RF-14)
 - `messaging/kafka/model/PaymentEvent`, `codec/PaymentEventCodec`.
-- `messaging/kafka/publisher/KafkaPaymentEventPublisher` (topic `payments.events`, key `orderId`).
-- `messaging/kafka/PaymentOutboxRelay` programado con backoff acotado y métricas.
-- `messaging/PaymentEventMetrics` (procesados, duplicados, pendientes, fallos).
+- `messaging/kafka/publisher/KafkaOutboxPublisher` (topic `payments.events`, key `orderId`).
+- `messaging/outbox/OutboxRelay` instanciado para `KAFKA`, con `OutboxBackoff` y
+  `OutboxRelayMetrics` (pendientes/publicados/fallos por broker).
+- `PaymentEventMetrics` (procesados, duplicados, encolados).
 
 ## Configuración y compatibilidad (RF-16)
 - `application.yaml`: publisher confirms, listener manual, Kafka producer idempotente y propiedades
@@ -49,5 +51,6 @@ Arquitectura Layered bajo `com.friendlyeshop.payment`. Se agregan `spring-kafka`
 - Web: 202, 400, 503 y duplicado.
 - Servicio: idempotencia, aprobado, rechazado, comando duplicado.
 - Listener: ack, reintento y DLQ tras 5 intentos.
-- Outbox: publica, falla y reprograma.
+- Outbox: `OutboxRepositoryIntegrationTest`, `OutboxRelayTest`, `KafkaOutboxPublisherTest`,
+  `OutboxRelayMetricsTest`; publica, falla y reprograma.
 - `./mvnw verify` (Checkstyle incluido).

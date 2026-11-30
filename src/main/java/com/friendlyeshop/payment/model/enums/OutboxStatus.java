@@ -1,6 +1,6 @@
 package com.friendlyeshop.payment.model.enums;
 
-public enum PaymentOutboxStatus {
+public enum OutboxStatus {
     PENDING,
     PUBLISHED
 }

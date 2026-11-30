@@ -5,7 +5,7 @@ import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
-public final class PaymentOutboxBackoff {
+public final class OutboxBackoff {
 
     private static final Duration BASE_DELAY = Duration.ofSeconds(1);
 

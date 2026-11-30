@@ -6,11 +6,15 @@ import com.friendlyeshop.payment.exception.InvalidPaymentCommandException;
 import com.friendlyeshop.payment.messaging.PaymentEventMetrics;
 import com.friendlyeshop.payment.messaging.kafka.codec.PaymentEventCodec;
 import com.friendlyeshop.payment.messaging.kafka.model.PaymentEvent;
+import com.friendlyeshop.payment.messaging.outbox.model.OutboxDelivery;
+import com.friendlyeshop.payment.messaging.outbox.model.OutboxDeliveryId;
+import com.friendlyeshop.payment.messaging.outbox.model.OutboxMessage;
+import com.friendlyeshop.payment.messaging.outbox.repository.OutboxDeliveryRepository;
+import com.friendlyeshop.payment.messaging.outbox.repository.OutboxMessageRepository;
 import com.friendlyeshop.payment.messaging.rabbit.model.PaymentCommandMessage;
 import com.friendlyeshop.payment.model.PaymentAttempt;
-import com.friendlyeshop.payment.model.PaymentOutbox;
+import com.friendlyeshop.payment.model.enums.OutboxBroker;
 import com.friendlyeshop.payment.repository.PaymentAttemptRepository;
-import com.friendlyeshop.payment.repository.PaymentOutboxRepository;
 import java.time.Instant;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,7 +24,9 @@ public class PaymentProcessingService {
 
     private final PaymentAttemptRepository attemptRepository;
 
-    private final PaymentOutboxRepository outboxRepository;
+    private final OutboxMessageRepository outboxMessageRepository;
+
+    private final OutboxDeliveryRepository outboxDeliveryRepository;
 
     private final PaymentProvider provider;
 
@@ -30,12 +36,14 @@ public class PaymentProcessingService {
 
     public PaymentProcessingService(
             PaymentAttemptRepository attemptRepository,
-            PaymentOutboxRepository outboxRepository,
+            OutboxMessageRepository outboxMessageRepository,
+            OutboxDeliveryRepository outboxDeliveryRepository,
             PaymentProvider provider,
             PaymentEventCodec eventCodec,
             PaymentEventMetrics metrics) {
         this.attemptRepository = attemptRepository;
-        this.outboxRepository = outboxRepository;
+        this.outboxMessageRepository = outboxMessageRepository;
+        this.outboxDeliveryRepository = outboxDeliveryRepository;
         this.provider = provider;
         this.eventCodec = eventCodec;
         this.metrics = metrics;
@@ -64,17 +72,22 @@ public class PaymentProcessingService {
     }
 
     private void ensureOutbox(PaymentAttempt attempt) {
-        if (outboxRepository.existsById(attempt.getId())) {
+        PaymentEvent event = PaymentEvent.from(attempt);
+        OutboxDeliveryId deliveryId =
+                new OutboxDeliveryId(event.eventId(), OutboxBroker.KAFKA);
+        if (outboxDeliveryRepository.existsById(deliveryId)) {
             return;
         }
-        PaymentEvent event = PaymentEvent.from(attempt);
-        PaymentOutbox outbox = PaymentOutbox.pending(
-                event.eventId(),
-                event.orderId(),
-                event.eventType(),
-                eventCodec.encode(event),
-                event.occurredAt());
-        outboxRepository.save(outbox);
+        if (!outboxMessageRepository.existsById(event.eventId())) {
+            outboxMessageRepository.saveAndFlush(OutboxMessage.create(
+                    event.eventId(),
+                    event.eventType(),
+                    event.orderId(),
+                    eventCodec.encode(event),
+                    event.occurredAt()));
+        }
+        outboxDeliveryRepository.save(OutboxDelivery.pending(
+                event.eventId(), OutboxBroker.KAFKA, event.occurredAt()));
         metrics.queued();
     }
 }
