@@ -56,6 +56,9 @@ class PaymentOutboxRelayTest {
         when(outboxRepository.findReadyToPublish(
                 eq(PaymentOutboxStatus.PENDING), any(Instant.class), any(Pageable.class)))
                 .thenReturn(List.of(event));
+        when(outboxRepository.markPublished(
+                eq(eventId), eq(PaymentOutboxStatus.PUBLISHED), any(Instant.class)))
+                .thenReturn(1);
 
         relay.publishPending();
 
