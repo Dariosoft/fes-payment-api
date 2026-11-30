@@ -10,6 +10,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Transactional;
 
 public interface PaymentOutboxRepository extends JpaRepository<PaymentOutbox, UUID> {
 
@@ -22,6 +23,7 @@ public interface PaymentOutboxRepository extends JpaRepository<PaymentOutbox, UU
 
     long countByStatus(PaymentOutboxStatus status);
 
+    @Transactional
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("UPDATE PaymentOutbox o SET o.status = :status, o.publishedAt = :publishedAt "
             + "WHERE o.eventId = :eventId")
@@ -30,6 +32,7 @@ public interface PaymentOutboxRepository extends JpaRepository<PaymentOutbox, UU
             @Param("status") PaymentOutboxStatus status,
             @Param("publishedAt") Instant publishedAt);
 
+    @Transactional
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("UPDATE PaymentOutbox o SET o.attempts = o.attempts + 1, o.nextAttemptAt = :nextAttemptAt "
             + "WHERE o.eventId = :eventId")
