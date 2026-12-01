@@ -2,7 +2,7 @@ package com.friendlyeshop.payment.messaging.kafka.codec;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.friendlyeshop.payment.messaging.kafka.model.PaymentEvent;
+import com.friendlyeshop.payment.messaging.kafka.model.dto.PaymentEvent;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;

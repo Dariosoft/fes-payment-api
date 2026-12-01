@@ -2,7 +2,7 @@ package com.friendlyeshop.payment.messaging.kafka.publisher;
 
 import com.friendlyeshop.payment.messaging.outbox.OutboxPublishOutcome;
 import com.friendlyeshop.payment.messaging.outbox.OutboxPublisher;
-import com.friendlyeshop.payment.messaging.outbox.model.PendingDelivery;
+import com.friendlyeshop.payment.messaging.outbox.model.dto.PendingDelivery;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;

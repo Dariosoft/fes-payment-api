@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.friendlyeshop.payment.messaging.outbox.model.OutboxDelivery;
 import com.friendlyeshop.payment.messaging.outbox.model.OutboxMessage;
-import com.friendlyeshop.payment.messaging.outbox.model.PendingDelivery;
+import com.friendlyeshop.payment.messaging.outbox.model.dto.PendingDelivery;
 import com.friendlyeshop.payment.messaging.outbox.repository.OutboxDeliveryRepository;
 import com.friendlyeshop.payment.messaging.outbox.repository.OutboxMessageRepository;
 import com.friendlyeshop.payment.model.enums.OutboxBroker;

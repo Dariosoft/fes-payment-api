@@ -7,7 +7,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.friendlyeshop.payment.messaging.rabbit.codec.PaymentCommandCodec;
-import com.friendlyeshop.payment.messaging.rabbit.model.PaymentCommandMessage;
+import com.friendlyeshop.payment.messaging.rabbit.model.dto.PaymentCommandMessage;
 import com.friendlyeshop.payment.messaging.rabbit.publisher.PaymentCommandDeadLetterPublisher;
 import com.friendlyeshop.payment.model.enums.PaymentOutcome;
 import com.friendlyeshop.payment.service.PaymentProcessingService;

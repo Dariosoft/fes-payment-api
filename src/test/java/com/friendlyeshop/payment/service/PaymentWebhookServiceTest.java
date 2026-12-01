@@ -6,7 +6,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.friendlyeshop.payment.messaging.rabbit.model.PaymentCommandMessage;
+import com.friendlyeshop.payment.messaging.rabbit.model.dto.PaymentCommandMessage;
 import com.friendlyeshop.payment.messaging.rabbit.publisher.PaymentCommandPublisher;
 import com.friendlyeshop.payment.model.PaymentAttempt;
 import com.friendlyeshop.payment.model.dto.PaymentWebhookRequest;

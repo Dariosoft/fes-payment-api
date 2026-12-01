@@ -1,6 +1,6 @@
 package com.friendlyeshop.payment.messaging.kafka.codec;
 
-import com.friendlyeshop.payment.messaging.kafka.model.PaymentEvent;
+import com.friendlyeshop.payment.messaging.kafka.model.dto.PaymentEvent;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 

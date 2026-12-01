@@ -1,4 +1,4 @@
-package com.friendlyeshop.payment.messaging.rabbit.model;
+package com.friendlyeshop.payment.messaging.rabbit.model.dto;
 
 import com.friendlyeshop.payment.model.enums.PaymentOutcome;
 import java.math.BigDecimal;

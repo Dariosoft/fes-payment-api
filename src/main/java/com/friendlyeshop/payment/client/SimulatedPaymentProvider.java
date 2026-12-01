@@ -1,6 +1,6 @@
 package com.friendlyeshop.payment.client;
 
-import com.friendlyeshop.payment.messaging.rabbit.model.PaymentCommandMessage;
+import com.friendlyeshop.payment.messaging.rabbit.model.dto.PaymentCommandMessage;
 import com.friendlyeshop.payment.model.enums.PaymentOutcome;
 import org.springframework.stereotype.Component;
 

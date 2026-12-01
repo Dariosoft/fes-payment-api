@@ -1,4 +1,4 @@
-package com.friendlyeshop.payment.messaging.kafka.model;
+package com.friendlyeshop.payment.messaging.kafka.model.dto;
 
 import com.friendlyeshop.payment.model.PaymentAttempt;
 import com.friendlyeshop.payment.model.enums.PaymentStatus;

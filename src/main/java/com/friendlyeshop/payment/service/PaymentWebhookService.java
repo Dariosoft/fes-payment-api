@@ -1,6 +1,6 @@
 package com.friendlyeshop.payment.service;
 
-import com.friendlyeshop.payment.messaging.rabbit.model.PaymentCommandMessage;
+import com.friendlyeshop.payment.messaging.rabbit.model.dto.PaymentCommandMessage;
 import com.friendlyeshop.payment.messaging.rabbit.publisher.PaymentCommandPublisher;
 import com.friendlyeshop.payment.model.PaymentAttempt;
 import com.friendlyeshop.payment.model.dto.PaymentWebhookRequest;

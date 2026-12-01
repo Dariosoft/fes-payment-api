@@ -1,6 +1,6 @@
 package com.friendlyeshop.payment.messaging.outbox;
 
-import com.friendlyeshop.payment.messaging.outbox.model.PendingDelivery;
+import com.friendlyeshop.payment.messaging.outbox.model.dto.PendingDelivery;
 import com.friendlyeshop.payment.messaging.outbox.repository.OutboxDeliveryRepository;
 import com.friendlyeshop.payment.model.enums.OutboxBroker;
 import com.friendlyeshop.payment.model.enums.OutboxStatus;

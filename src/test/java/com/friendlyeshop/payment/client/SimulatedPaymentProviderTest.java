@@ -2,7 +2,7 @@ package com.friendlyeshop.payment.client;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.friendlyeshop.payment.messaging.rabbit.model.PaymentCommandMessage;
+import com.friendlyeshop.payment.messaging.rabbit.model.dto.PaymentCommandMessage;
 import com.friendlyeshop.payment.model.enums.PaymentOutcome;
 import java.math.BigDecimal;
 import java.time.Instant;

@@ -17,7 +17,7 @@ import com.friendlyeshop.payment.messaging.outbox.model.OutboxDelivery;
 import com.friendlyeshop.payment.messaging.outbox.model.OutboxMessage;
 import com.friendlyeshop.payment.messaging.outbox.repository.OutboxDeliveryRepository;
 import com.friendlyeshop.payment.messaging.outbox.repository.OutboxMessageRepository;
-import com.friendlyeshop.payment.messaging.rabbit.model.PaymentCommandMessage;
+import com.friendlyeshop.payment.messaging.rabbit.model.dto.PaymentCommandMessage;
 import com.friendlyeshop.payment.model.PaymentAttempt;
 import com.friendlyeshop.payment.model.enums.OutboxBroker;
 import com.friendlyeshop.payment.model.enums.OutboxStatus;

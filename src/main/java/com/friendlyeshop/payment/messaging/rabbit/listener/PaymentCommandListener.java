@@ -2,7 +2,7 @@ package com.friendlyeshop.payment.messaging.rabbit.listener;
 
 import com.friendlyeshop.payment.messaging.rabbit.RetryAttempts;
 import com.friendlyeshop.payment.messaging.rabbit.codec.PaymentCommandCodec;
-import com.friendlyeshop.payment.messaging.rabbit.model.PaymentCommandMessage;
+import com.friendlyeshop.payment.messaging.rabbit.model.dto.PaymentCommandMessage;
 import com.friendlyeshop.payment.messaging.rabbit.publisher.PaymentCommandDeadLetterPublisher;
 import com.friendlyeshop.payment.service.PaymentProcessingService;
 import com.rabbitmq.client.Channel;

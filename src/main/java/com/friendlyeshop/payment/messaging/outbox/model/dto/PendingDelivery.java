@@ -1,4 +1,4 @@
-package com.friendlyeshop.payment.messaging.outbox.model;
+package com.friendlyeshop.payment.messaging.outbox.model.dto;
 
 import com.friendlyeshop.payment.model.enums.OutboxBroker;
 import java.util.UUID;
